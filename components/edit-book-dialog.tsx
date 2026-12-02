@@ -13,7 +13,7 @@ import type { Livro, LivroInput } from "@/lib/types"
 type EditBookDialogProps = {
   livro: Livro | null
   onClose: () => void
-  onSave: (id: number, values: LivroInput) => void
+  onSave: (id: string, values: LivroInput) => Promise<boolean>
 }
 
 export function EditBookDialog({ livro, onClose, onSave }: EditBookDialogProps) {
@@ -33,9 +33,10 @@ export function EditBookDialog({ livro, onClose, onSave }: EditBookDialogProps) 
             initialValues={{ genero: livro.genero, paginas: livro.paginas }}
             submitLabel="Salvar alterações"
             onCancel={onClose}
-            onSubmit={(values) => {
-              onSave(livro.id, values)
-              onClose()
+            onSubmit={async (values) => {
+              const sucesso = await onSave(livro.id, values)
+              if (sucesso) onClose()
+              return sucesso
             }}
           />
         )}

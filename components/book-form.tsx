@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -10,7 +11,8 @@ type BookFormProps = {
   idPrefix: string
   initialValues?: LivroInput
   submitLabel: string
-  onSubmit: (values: LivroInput) => void
+  pendingLabel?: string
+  onSubmit: (values: LivroInput) => Promise<boolean>
   onCancel?: () => void
   resetOnSubmit?: boolean
 }
@@ -19,6 +21,7 @@ export function BookForm({
   idPrefix,
   initialValues,
   submitLabel,
+  pendingLabel = "Salvando...",
   onSubmit,
   onCancel,
   resetOnSubmit = false,
@@ -28,8 +31,9 @@ export function BookForm({
     initialValues ? String(initialValues.paginas) : "",
   )
   const [erro, setErro] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const generoLimpo = genero.trim()
     const paginasNumero = Number(paginas)
@@ -44,9 +48,11 @@ export function BookForm({
     }
 
     setErro(null)
-    onSubmit({ genero: generoLimpo, paginas: paginasNumero })
+    setEnviando(true)
+    const sucesso = await onSubmit({ genero: generoLimpo, paginas: paginasNumero })
+    setEnviando(false)
 
-    if (resetOnSubmit) {
+    if (sucesso && resetOnSubmit) {
       setGenero("")
       setPaginas("")
     }
@@ -91,11 +97,19 @@ export function BookForm({
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={enviando}
+          >
             Cancelar
           </Button>
         )}
-        <Button type="submit">{submitLabel}</Button>
+        <Button type="submit" disabled={enviando}>
+          {enviando && <Loader2 className="animate-spin" aria-hidden="true" />}
+          {enviando ? pendingLabel : submitLabel}
+        </Button>
       </div>
     </form>
   )

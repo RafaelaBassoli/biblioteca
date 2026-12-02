@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react"
+import { Loader2 } from "lucide-react"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +17,7 @@ import type { Livro } from "@/lib/types"
 type DeleteBookDialogProps = {
   livro: Livro | null
   onClose: () => void
-  onConfirm: (id: number) => void
+  onConfirm: (id: string) => Promise<boolean>
 }
 
 export function DeleteBookDialog({
@@ -23,10 +25,21 @@ export function DeleteBookDialog({
   onClose,
   onConfirm,
 }: DeleteBookDialogProps) {
+  const [excluindo, setExcluindo] = useState(false)
+
+  async function confirmar(event: React.MouseEvent<HTMLButtonElement>) {
+    event.preventDefault()
+    if (!livro) return
+    setExcluindo(true)
+    const sucesso = await onConfirm(livro.id)
+    setExcluindo(false)
+    if (sucesso) onClose()
+  }
+
   return (
     <AlertDialog
       open={livro !== null}
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && !excluindo && onClose()}
     >
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -38,15 +51,14 @@ export function DeleteBookDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel disabled={excluindo}>Cancelar</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            onClick={() => {
-              if (livro) onConfirm(livro.id)
-              onClose()
-            }}
+            onClick={confirmar}
+            disabled={excluindo}
           >
-            Excluir
+            {excluindo && <Loader2 className="animate-spin" aria-hidden="true" />}
+            {excluindo ? "Excluindo..." : "Excluir"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

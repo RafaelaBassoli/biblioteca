@@ -1,5 +1,5 @@
 export type Livro = {
-  id: number
+  id: string
   genero: string
   paginas: number
 }
